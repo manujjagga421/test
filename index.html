@@ -2,10 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Opening App…</title>
+  <title>App Redirection Test</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
-    body { font-family: sans-serif; text-align: center; padding: 50px; }
+    body { font-family: Arial, sans-serif; padding: 40px; text-align: center; }
+    #logBox { margin-top: 20px; text-align: left; font-size: 14px; background: #f1f1f1; padding: 10px; border-radius: 6px; max-width: 600px; margin-left: auto; margin-right: auto; }
     #openAppBtn {
       display: none;
       margin-top: 20px;
@@ -15,18 +16,30 @@
       border: none;
       border-radius: 6px;
       font-size: 16px;
+      cursor: pointer;
     }
   </style>
 </head>
 <body>
-  <h2>Hold tight… we're opening the app</h2>
-  <p>If nothing happens, tap the button below to continue.</p>
+  <h2>Redirecting to App</h2>
+  <p>If nothing happens, a fallback link or button will appear.</p>
   <button id="openAppBtn">Open in App</button>
+
+  <div id="logBox">
+    <strong>Log Output:</strong>
+    <div id="logOutput"></div>
+  </div>
 
   <script type="text/javascript" src="https://websdk.appsflyer.com?pid=organic_int&is_retargeting=true"></script>
 
   <script>
-    // Utilities
+    function log(msg) {
+      console.log(msg);
+      const div = document.createElement("div");
+      div.textContent = msg;
+      document.getElementById("logOutput").appendChild(div);
+    }
+
     function getQueryParam(name) {
       const urlParams = new URLSearchParams(window.location.search);
       return urlParams.get(name);
@@ -51,36 +64,45 @@
     }
 
     window.onload = function () {
-      const fallbackUrl = getQueryParam('fallback');
-      const appScheme = "yourapp://";  // Replace with your actual URI scheme
+      const fallbackUrl = getQueryParam('fallback') || "https://www.iimjobs.com";
+      const appScheme = "yourapp://"; // 🔁 Replace this with your real scheme
+
+      log("User Agent: " + navigator.userAgent);
+      log("isIOS: " + isIOS());
+      log("isAndroid: " + isAndroid());
+      log("isInWebView: " + isInWebView());
+      log("Fallback URL: " + fallbackUrl);
 
       if (isIOS() && isInWebView()) {
-        // Show tap-to-open button for iOS WebView
+        log("iOS WebView detected — cannot open app automatically.");
         const btn = document.getElementById('openAppBtn');
         btn.style.display = 'inline-block';
-        btn.onclick = () => {
+        btn.onclick = function () {
+          log("Manual button clicked — trying app open");
           window.location.href = appScheme;
           setTimeout(() => {
-            if (fallbackUrl) window.location.href = fallbackUrl;
+            log("Redirecting to fallback after button attempt");
+            window.location.href = fallbackUrl;
           }, 2000);
         };
       } else {
-        // Use AppsFlyer Smart Script
+        log("Attempting to use AppsFlyer Smart Script...");
+
         new appsflyer.SmartScript({
-          afDevKey: "mXABA8LxqxDCSiQp9k3fQY",          // Replace with your AppsFlyer dev key
-          appId: "com.org.iimjobs",     // Replace with your app ID (Android or iOS bundle ID)
+          afDevKey: "mXABA8LxqxDCSiQp9k3fQY",          // 🔁 Replace with real dev key
+          appId: "com.org.iimjobs",     // 🔁 Replace with real app ID
+          onInstall: function () {
+            log("SmartScript onInstall triggered.");
+          },
           onRedirect: function () {
-            if (fallbackUrl) {
-              window.location.href = fallbackUrl;
-            }
+            log("SmartScript onRedirect triggered — going to fallback.");
+            window.location.href = fallbackUrl;
           }
         });
 
-        // Manual fallback in case SmartScript doesn't redirect
         setTimeout(function () {
-          if (fallbackUrl) {
-            window.location.href = fallbackUrl;
-          }
+          log("Timeout reached — redirecting to fallback.");
+          window.location.href = fallbackUrl;
         }, 3000);
       }
     };
