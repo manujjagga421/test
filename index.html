@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Opening App…</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { font-family: sans-serif; text-align: center; padding: 50px; }
+    #openAppBtn {
+      display: none;
+      margin-top: 20px;
+      padding: 12px 20px;
+      background-color: #0073b1;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Hold tight… we're opening the app</h2>
+  <p>If nothing happens, tap the button below to continue.</p>
+  <button id="openAppBtn">Open in App</button>
+
+  <script type="text/javascript" src="https://websdk.appsflyer.com?pid=organic_int&is_retargeting=true"></script>
+
+  <script>
+    // Utilities
+    function getQueryParam(name) {
+      const urlParams = new URLSearchParams(window.location.search);
+      return urlParams.get(name);
+    }
+
+    function isIOS() {
+      return /iPhone|iPad|iPod/i.test(navigator.userAgent);
+    }
+
+    function isAndroid() {
+      return /Android/i.test(navigator.userAgent);
+    }
+
+    function isInWebView() {
+      const ua = navigator.userAgent || '';
+      return (
+        ua.includes('FBAN') || ua.includes('FBAV') ||  // Facebook
+        ua.includes('Instagram') ||                    // Instagram
+        ua.includes('LinkedIn') ||                     // LinkedIn
+        (isIOS() && !ua.includes('Safari'))            // iOS WebView
+      );
+    }
+
+    window.onload = function () {
+      const fallbackUrl = getQueryParam('fallback');
+      const appScheme = "yourapp://";  // Replace with your actual URI scheme
+
+      if (isIOS() && isInWebView()) {
+        // Show tap-to-open button for iOS WebView
+        const btn = document.getElementById('openAppBtn');
+        btn.style.display = 'inline-block';
+        btn.onclick = () => {
+          window.location.href = appScheme;
+          setTimeout(() => {
+            if (fallbackUrl) window.location.href = fallbackUrl;
+          }, 2000);
+        };
+      } else {
+        // Use AppsFlyer Smart Script
+        new appsflyer.SmartScript({
+          afDevKey: "mXABA8LxqxDCSiQp9k3fQY",          // Replace with your AppsFlyer dev key
+          appId: "com.org.iimjobs",     // Replace with your app ID (Android or iOS bundle ID)
+          onRedirect: function () {
+            if (fallbackUrl) {
+              window.location.href = fallbackUrl;
+            }
+          }
+        });
+
+        // Manual fallback in case SmartScript doesn't redirect
+        setTimeout(function () {
+          if (fallbackUrl) {
+            window.location.href = fallbackUrl;
+          }
+        }, 3000);
+      }
+    };
+  </script>
+</body>
+</html>
